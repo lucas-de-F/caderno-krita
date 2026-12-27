@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.kra
+*.kra~
+*.png
+.pytest_cache/
