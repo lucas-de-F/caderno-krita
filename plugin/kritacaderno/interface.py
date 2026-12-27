@@ -7,6 +7,7 @@ from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QF
 
 from . import caderno, historico, lista_camadas, navegar, regras, tela_inicial, transicao
 from .paginas import Paginas
+from .painel_refs import Referencias
 
 PERSONALIZADO = "Personalizado (mm)"
 
@@ -191,3 +192,5 @@ def registrar():
     app.addExtension(Caderno(app))
     app.addDockWidgetFactory(DockWidgetFactory("caderno_painel", DockWidgetFactoryBase.DockRight, Painel))
     app.addDockWidgetFactory(DockWidgetFactory("caderno_paginas", DockWidgetFactoryBase.DockBottom, Paginas))
+    app.addDockWidgetFactory(DockWidgetFactory("caderno_referencias", DockWidgetFactoryBase.DockRight,
+                                               Referencias))
