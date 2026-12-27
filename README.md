@@ -3,7 +3,7 @@
 Plugin para o **Krita** que transforma um único arquivo `.kra` em um caderno de desenho: capa, contracapa,
 páginas duplas, virada de folha e imagens de referência ao lado.
 
-**Versão:** 0.1.0 (beta) · **Krita:** 5.2 (testado só na 5.2.14) · **Sistema:** Windows · **Licença:** GPL-3.0
+**Versão:** 0.1.1 (beta) · **Krita:** 5.2 (testado só na 5.2.14) · **Sistema:** Windows · **Licença:** GPL-3.0
 
 A interface é em português.
 
@@ -38,13 +38,30 @@ Painel à direita, dividido em duas partes. As imagens nunca viram camadas.
 - Nos recentes, os cadernos ficam em cima, mostrando só a capa, separados dos desenhos avulsos por uma linha.
 
 ## Instalar ou atualizar
-1. Baixe o código (**Code > Download ZIP**) ou clone o repositório em uma pasta que você **não vá apagar**:
+Há duas formas. Use **uma delas**, com o Krita fechado. O Krita precisa já ter sido aberto ao menos uma vez.
+
+### Instalador (mais fácil)
+1. Baixe o `caderno-krita-X.Y.Z-setup.exe` na [última release](https://github.com/lucas-de-F/caderno-krita/releases/latest).
+2. Execute. Não precisa de administrador.
+3. Abra o Krita.
+
+O instalador não tem assinatura digital, então o Windows deve mostrar **"O Windows protegeu o computador"**.
+Se você confiar no arquivo, clique em **Mais informações > Executar assim mesmo**. Se preferir não, use o
+código-fonte.
+
+Para remover: **Configurações do Windows > Aplicativos > Caderno para Krita**. Seus cadernos, capas e
+referências são mantidos.
+
+### Código-fonte
+1. Baixe o **Source code (zip)** da release, ou clone o repositório, em uma pasta que você **não vá apagar**:
    o Krita carrega o plugin direto dela.
-2. Feche o Krita.
-3. No PowerShell, dentro da pasta: `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`
-4. Abra o Krita.
+2. No PowerShell, dentro da pasta: `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`
+3. Abra o Krita.
 
 O script cria um atalho (junction) em `%APPDATA%\krita\pykrita`, copia os arquivos de ação e ativa o plugin.
+
+Para gerar o instalador a partir do código (requer o [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+`.\instalador\gerar.ps1`
 
 ## Usar
 1. **Novo caderno** na tela inicial, ou em **Ferramentas > Scripts**.

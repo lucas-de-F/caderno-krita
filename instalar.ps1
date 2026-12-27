@@ -8,6 +8,9 @@ $acoes = Join-Path $env:APPDATA 'krita\actions'
 New-Item -ItemType Directory -Force $pykrita, $acoes | Out-Null
 
 $ligacao = Join-Path $pykrita 'kritacaderno'
+if ((Test-Path $ligacao) -and -not ((Get-Item $ligacao -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw 'Já há uma cópia instalada pelo instalador .exe. Desinstale-a pelo Windows antes de usar o código-fonte.'
+}
 if (-not (Test-Path $ligacao)) {
     New-Item -ItemType Junction -Path $ligacao -Target (Join-Path $origem 'kritacaderno') | Out-Null
 }

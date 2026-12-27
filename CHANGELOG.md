@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.1.1 - 2026-12-27
+- Instalador `.exe` para Windows, com desinstalação pelo próprio sistema.
+
 ## 0.1.0 - 2026-12-27
 Primeira versão pública (beta), para o Krita 5.2.
 
