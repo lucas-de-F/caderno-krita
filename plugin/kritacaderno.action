@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ActionCollection version="2" name="Scripts">
+  <Actions category="Scripts">
+    <text>Caderno</text>
+    <Action name="caderno_novo">
+      <text>Novo caderno...</text>
+      <activationFlags>0</activationFlags>
+      <activationConditions>0</activationConditions>
+      <shortcut></shortcut>
+      <isCheckable>false</isCheckable>
+    </Action>
+    <Action name="caderno_anterior">
+      <text>Caderno: par anterior</text>
+      <activationFlags>0</activationFlags>
+      <activationConditions>0</activationConditions>
+      <shortcut>Ctrl+Alt+PgUp</shortcut>
+      <isCheckable>false</isCheckable>
+    </Action>
+    <Action name="caderno_proximo">
+      <text>Caderno: próximo par</text>
+      <activationFlags>0</activationFlags>
+      <activationConditions>0</activationConditions>
+      <shortcut>Ctrl+Alt+PgDown</shortcut>
+      <isCheckable>false</isCheckable>
+    </Action>
+  </Actions>
+</ActionCollection>

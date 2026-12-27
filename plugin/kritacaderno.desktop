@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=kritacaderno
+X-Python-2-Compatible=false
+Name=Caderno
+Comment=Cadernos com capa, contracapa e folhas em um único arquivo
