@@ -1,49 +1,80 @@
 # caderno-krita
 
-Plugin para o Krita 5.2 que cria e folheia cadernos em um único arquivo `.kra`.
+Plugin para o **Krita** que transforma um único arquivo `.kra` em um caderno de desenho: capa, contracapa,
+páginas duplas, virada de folha e imagens de referência ao lado.
+
+**Versão:** 0.1.0 (beta) · **Krita:** 5.2 (testado só na 5.2.14) · **Sistema:** Windows · **Licença:** GPL-3.0
+
+A interface é em português.
+
+## Funcionalidades
+
+### Caderno
+- Novo caderno em A4, A5, B5 ou tamanho personalizado, de 2 a 100 folhas, em 200 ou 300 dpi.
+- Capa, verso da capa, páginas duplas, verso da contracapa e contracapa em um só arquivo.
+- Cada dupla é um grupo com as camadas `cor`, `sketch` e `arte-final`; a lista de camadas mostra só a dupla atual.
+- Virada de folha animada, que acompanha zoom, deslocamento, rotação e espelhamento (pode ser desligada).
+- Sombra da dobra, que pode ser ligada e desligada.
+
+### Páginas
+- Painel inferior com miniaturas e setas; atalhos `Ctrl+Alt+PgUp` e `Ctrl+Alt+PgDown`.
+- **+** entre as miniaturas insere 4 páginas; **botão direito > Apagar páginas** remove a dupla clicada e a vizinha.
+- `Ctrl+Z` desfaz ou refaz a inserção ou remoção inteira, enquanto o caderno estiver aberto.
+
+### Referências
+Painel à direita, dividido em duas partes. As imagens nunca viram camadas.
+- **Desta página**: aparecem só na dupla atual e são salvas dentro do `.kra`.
+- **Sempre visíveis**: aparecem em todos os cadernos e ficam em `%APPDATA%\krita\caderno-referencias`
+  (não vão junto com o `.kra`).
+- Adicionar: botão **+**, arrastar do navegador ou do Explorer, ou clicar na metade e usar `Ctrl+V`.
+- Clicar ou arrastar a miniatura para fora abre uma janelinha flutuante, redimensionável.
+- `Ctrl+clique` na janelinha, ou a ferramenta conta-gotas, pega a cor.
+- Botão direito ou `Delete` remove. **Remover não entra no `Ctrl+Z`.**
+- Imagens maiores que 2048 px são reduzidas. Se o navegador entregar só o link, o plugin **baixa a imagem da
+  internet** (`http`/`https`, até 20 MB).
+
+### Tela inicial
+- Botão **Novo caderno**.
+- Nos recentes, os cadernos ficam em cima, mostrando só a capa, separados dos desenhos avulsos por uma linha.
 
 ## Instalar ou atualizar
-Com o Krita fechado, no PowerShell: `.\instalar.ps1`
+1. Baixe o código (**Code > Download ZIP**) ou clone o repositório em uma pasta que você **não vá apagar**:
+   o Krita carrega o plugin direto dela.
+2. Feche o Krita.
+3. No PowerShell, dentro da pasta: `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`
+4. Abra o Krita.
+
+O script cria um atalho (junction) em `%APPDATA%\krita\pykrita`, copia os arquivos de ação e ativa o plugin.
 
 ## Usar
-1. **Novo caderno** na tela inicial (ou em **Ferramentas > Scripts**).
-2. Painel lateral: **Configurações > Painéis > Caderno**.
-3. Virar: miniaturas e setas do painel inferior **Páginas do caderno**, botões do painel lateral, `Ctrl+Alt+PgUp` e `Ctrl+Alt+PgDown`.
-4. Salvar normalmente (`Ctrl+S`); ao reabrir, volta no mesmo par.
+1. **Novo caderno** na tela inicial, ou em **Ferramentas > Scripts**.
+2. Os painéis ficam em **Configurações > Painéis**: **Caderno**, **Páginas do caderno** e **Referências**.
+3. Salve normalmente (`Ctrl+S`); ao reabrir, o caderno volta na mesma dupla.
 
-Cada par é um grupo de camadas (`cor`, `sketch`, `arte-final`). Não renomeie os grupos `par-NN`.
-A sombra da dobra é a camada `sombra da dobra` (não aparece nas capas): desligue antes de exportar uma imagem.
-A lista de camadas do Krita mostra só o par atual. Esse filtro e o botão inicial mexem na interface do Krita por fora da API: confira ao atualizar de versão.
+## Cuidados e limites
+- É uma versão beta: **mantenha cópia dos desenhos importantes**.
+- O Krita 5.2.14 já caiu algumas vezes ao iniciar na máquina de desenvolvimento. A causa não foi investigada
+  e não se sabe se é do plugin.
+- Parte da interface (lista de camadas, tela inicial, histórico, conta-gotas) é ajustada por fora da API do
+  Krita e pode quebrar em outra versão.
+- Não renomeie os grupos `par-NN`.
+- Desligue a camada `sombra da dobra` antes de exportar uma imagem.
+- Sem exportação do caderno em PDF.
+- Um caderno sem capa guardada aparece em branco nos recentes até ser aberto uma vez.
+- Em cadernos muito grandes o histórico do Krita pode descartar operações antigas.
 
-## Tela inicial
-Nos recentes, os cadernos ficam em cima, mostrando só a capa, e os desenhos avulsos abaixo de uma linha.
-A capa é atualizada ao salvar e fica em `%APPDATA%\krita\caderno-capas`. Um caderno que ainda não tem capa
-guardada aparece como página em branco até ser aberto uma vez.
-
-## Referências
-Painel **Referências** (abre com o caderno; também em **Configurações > Painéis**), à direita, com divisor ajustável.
-As imagens nunca viram camadas.
-- **Desta página**: só na dupla atual, salvas dentro do `.kra` (salve com `Ctrl+S`).
-- **Sempre visíveis**: em todos os cadernos, salvas em `%APPDATA%\krita\caderno-referencias` (não vão junto com o `.kra`).
-- Adicionar: **+**, arrastar do navegador ou do Explorer, ou clicar na metade e usar `Ctrl+V`.
-- Clicar ou arrastar a miniatura para fora abre uma janelinha, que pode ficar em qualquer lugar da tela.
-- Para pegar uma cor da janelinha: `Ctrl+clique`, ou a ferramenta conta-gotas. Vira a cor de frente.
-- Botão direito ou `Delete` remove. **Remover não entra no `Ctrl+Z`.**
-- Imagens maiores que 2048 px são reduzidas. Se o navegador entregar só o link, o plugin baixa a imagem (`http`/`https`, até 20 MB).
-
-## Inserir e apagar páginas
-- **+** entre as miniaturas insere 4 páginas; **botão direito > Apagar páginas** remove a dupla clicada e a vizinha.
-- **Ctrl+Z / refazer** desfaz ou refaz a operação inteira, enquanto o caderno estiver aberto. Usa o painel
-  **Histórico de desfazimento** do Krita por baixo (não precisa estar visível).
-- Em cadernos muito grandes o histórico do Krita pode encher e descartar operações antigas.
-
-## Limites atuais
-Sem exportação em PDF. O desfazer vale para o caderno todo.
+## Versionamento
+Segue o [SemVer](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`). Enquanto for `0.x`, o formato e o
+comportamento podem mudar entre versões. Cada versão tem uma tag `vX.Y.Z`; as mudanças estão no
+[CHANGELOG](CHANGELOG.md). A versão instalada está em `plugin/kritacaderno/__init__.py`.
 
 ## Código
-- `plugin/kritacaderno/regras.py`: folhas, pares e medidas (sem Krita)
-- `plugin/kritacaderno/caderno.py`: criação e navegação no documento
-- `plugin/kritacaderno/interface.py`: painel, janela e atalhos
-- `plugin/kritacaderno/painel_refs.py` e `janelinha.py`: painel de referências e janelas flutuantes
-- `plugin/kritacaderno/referencias.py`, `receber.py` e `refregras.py`: armazenamento, colar/arrastar e regras
+- `regras.py` e `refregras.py`: regras em Python puro, com testes
+- `caderno.py`, `navegar.py`, `historico.py`: documento, navegação e desfazer
+- `interface.py`, `paginas.py`, `painel_refs.py`, `janelinha.py`: painéis e janelas
+- `transicao.py`, `miniatura.py`, `capas.py`, `tela_inicial.py`: animação, miniaturas e tela inicial
+- `referencias.py`, `receber.py`: armazenamento e entrada de imagens
 - Testes: `python -m unittest discover -s tests`
+
+## Licença
+[GPL-3.0](LICENSE).

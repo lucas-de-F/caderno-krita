@@ -1,0 +1,9 @@
+# Mudanças
+
+## 0.1.0 - 2026-12-27
+Primeira versão pública (beta), para o Krita 5.2.
+
+- Cadernos com capa, contracapa e páginas duplas em um único `.kra`.
+- Painel de páginas, inserir e apagar com `Ctrl+Z`, virada de folha animada.
+- Painel de referências por dupla e fixas, com janelas flutuantes e conta-gotas.
+- Tela inicial com os cadernos separados e mostrando a capa.
