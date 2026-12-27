@@ -15,8 +15,14 @@ Cada par é um grupo de camadas (`cor`, `sketch`, `arte-final`). Não renomeie o
 A sombra da dobra é a camada `sombra da dobra` (não aparece nas capas): desligue antes de exportar uma imagem.
 A lista de camadas do Krita mostra só o par atual. Esse filtro e o botão inicial mexem na interface do Krita por fora da API: confira ao atualizar de versão.
 
+## Inserir e apagar páginas
+- **+** entre as miniaturas insere 4 páginas; **botão direito > Apagar páginas** remove a dupla clicada e a vizinha.
+- **Ctrl+Z / refazer** desfaz ou refaz a operação inteira, enquanto o caderno estiver aberto. Usa o painel
+  **Histórico de desfazimento** do Krita por baixo (não precisa estar visível).
+- Em cadernos muito grandes o histórico do Krita pode encher e descartar operações antigas.
+
 ## Limites atuais
-Sem exportação em PDF ou inclusão de folhas. O desfazer vale para o caderno todo.
+Sem exportação em PDF. O desfazer vale para o caderno todo.
 
 ## Código
 - `plugin/kritacaderno/regras.py`: folhas, pares e medidas (sem Krita)

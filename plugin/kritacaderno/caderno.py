@@ -14,7 +14,7 @@ CAMADA_INICIAL = "sketch"
 SOMBRA = "sombra da dobra"
 CINZA_BLOQUEADO = (205, 205, 205)
 
-_ultima_ativa = {}  # (documento, par) -> camada; vale enquanto o Krita está aberto
+_ultima_ativa = {}  # grupo do par -> camada; vale enquanto o Krita está aberto
 
 
 def criar(nome, tamanho, largura_mm, altura_mm, folhas, dpi):
@@ -83,15 +83,14 @@ def ir_para(doc, destino):
     if destino not in pares:
         return
     doc.waitForDone()  # não troca de par com um traço ainda sendo processado
-    chave = doc.rootNode().uniqueId().toString()
     origem = par_atual(pares)
     ativo = doc.activeNode()
     if ativo:
-        _ultima_ativa[chave, origem] = ativo.uniqueId()
+        _ultima_ativa[pares[origem].uniqueId().toString()] = ativo.uniqueId()
     for indice, grupo in pares.items():
         if grupo.visible() != (indice == destino):
             grupo.setVisible(indice == destino)
-    alvo = _camada_para_ativar(pares[destino], _ultima_ativa.get((chave, destino)),
+    alvo = _camada_para_ativar(pares[destino], _ultima_ativa.get(pares[destino].uniqueId().toString()),
                                ativo.name() if ativo else CAMADA_INICIAL)
     if alvo:
         doc.setActiveNode(alvo)
@@ -117,8 +116,80 @@ def _descendentes(no):
         yield from _descendentes(filho)
 
 
-def avancar(doc, passo):
-    ir_para(doc, par_atual(grupos(doc)) + passo)
+def inserir(doc, depois):
+    """Cria dois pares em branco (4 páginas) logo após o par `depois`."""
+    meta = _ler_meta(doc)
+    if not regras.pode_inserir(meta["folhas"], depois):
+        return False
+    doc.waitForDone()
+    pares = grupos(doc)
+    ordem = [pares[i] for i in sorted(pares)]
+    abaixo = ordem[depois]
+    for n in range(regras.FOLHAS_POR_VEZ):
+        grupo = doc.createGroupLayer("novo par %d" % n)
+        doc.rootNode().addChildNode(grupo, abaixo)
+        for nome_camada in CAMADAS:
+            _camada(doc, grupo, nome_camada)
+        grupo.setVisible(False)
+        ordem.insert(depois + 1 + n, grupo)
+        abaixo = grupo
+    _renumerar(doc, meta, ordem, meta["folhas"] + regras.FOLHAS_POR_VEZ)
+    ir_para(doc, depois + 1)
+    # a camada recém-criada só aceita ser ativada depois que o Krita a registra na tela
+    novo = _filho(ordem[depois + 1], CAMADA_INICIAL)
+    QTimer.singleShot(300, lambda: doc.setActiveNode(novo))
+    return True
+
+
+def apagar(doc, indice):
+    """Remove dois pares do miolo (4 páginas). Os desenhos deles são perdidos."""
+    meta = _ler_meta(doc)
+    saem = regras.pares_a_apagar(meta["folhas"], indice)
+    if not saem:
+        return False
+    doc.waitForDone()
+    if par_atual(grupos(doc)) in saem:
+        ir_para(doc, saem[0] - 1)
+    pares = grupos(doc)
+    ordem = [pares[i] for i in sorted(pares) if i not in saem]
+    for i in saem:
+        pares[i].remove()
+    _renumerar(doc, meta, ordem, meta["folhas"] - regras.FOLHAS_POR_VEZ)
+    return True
+
+
+def _renumerar(doc, meta, ordem, folhas):
+    for grupo, par in zip(ordem, regras.montar_pares(folhas)):
+        grupo.setName(regras.nome_grupo(par))
+    meta["folhas"] = folhas
+    _gravar_meta(doc, meta)
+    doc.setModified(True)
+    doc.refreshProjection()
+
+
+def folhas(doc):
+    return _ler_meta(doc)["folhas"]
+
+
+def restaurar(doc, retrato):
+    """Reaplica nomes, folhas e par visível depois de desfazer ou refazer."""
+    for grupo in doc.rootNode().childNodes():
+        nome = retrato["nomes"].get(grupo.uniqueId().toString())
+        if nome:
+            grupo.setName(nome)
+    meta = _ler_meta(doc)
+    meta["folhas"] = retrato["folhas"]
+    _gravar_meta(doc, meta)
+    pares = grupos(doc)
+    visivel = next((i for i, g in pares.items() if g.uniqueId().toString() == retrato["visivel"]), 0)
+    for indice, grupo in pares.items():
+        grupo.setVisible(indice != visivel)  # força um só visível, mesmo que já houvesse outro
+        grupo.setVisible(indice == visivel)
+    alvo = _camada_para_ativar(pares[visivel], _ultima_ativa.get(retrato["visivel"]), CAMADA_INICIAL)
+    if alvo:
+        doc.setActiveNode(alvo)
+    _ajustar_sombra(doc, pares, visivel)
+    doc.refreshProjection()
 
 
 def sombra_ligada(doc):

@@ -8,6 +8,8 @@ TAMANHOS_MM = {
 }
 DPI_PADRAO = 200
 DPIS = (200, 300)
+FOLHAS_MAX = 100
+FOLHAS_POR_VEZ = 2  # 4 páginas: mantém o caderno múltiplo de 4
 
 # Tipos de lado, além dos números de página
 CAPA = "capa"
@@ -62,3 +64,16 @@ def indice_do_nome(nome):
     if len(partes) == 2 and partes[0] == "par" and partes[1].isdigit():
         return int(partes[1])
     return None
+
+
+def pode_inserir(folhas, depois):
+    """Só dentro do miolo: a capa e a contracapa continuam coladas à primeira e à última página."""
+    return 1 <= depois <= folhas and folhas + FOLHAS_POR_VEZ <= FOLHAS_MAX
+
+
+def pares_a_apagar(folhas, indice):
+    """Os dois pares do miolo que saem ao apagar este; lista vazia se não for permitido."""
+    ultimo = folhas  # o miolo vai do par 2 ao par `folhas`
+    if not 2 <= indice <= ultimo or folhas - FOLHAS_POR_VEZ < 2:
+        return []
+    return [indice, indice + 1] if indice < ultimo else [indice - 1, indice]

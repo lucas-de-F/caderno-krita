@@ -49,5 +49,23 @@ class Nomes(unittest.TestCase):
             self.assertIsNone(regras.indice_do_nome(nome))
 
 
+class InserirEApagar(unittest.TestCase):
+    def test_insere_so_no_miolo(self):
+        self.assertFalse(regras.pode_inserir(8, 0))
+        self.assertTrue(regras.pode_inserir(8, 1))
+        self.assertTrue(regras.pode_inserir(8, 8))
+        self.assertFalse(regras.pode_inserir(8, 9))
+        self.assertFalse(regras.pode_inserir(regras.FOLHAS_MAX, 1))
+
+    def test_apaga_duas_duplas_do_miolo(self):
+        self.assertEqual(regras.pares_a_apagar(8, 3), [3, 4])
+        self.assertEqual(regras.pares_a_apagar(8, 8), [7, 8])
+
+    def test_nao_apaga_capa_nem_o_minimo(self):
+        for indice in (0, 1, 9, 10):
+            self.assertEqual(regras.pares_a_apagar(8, indice), [], indice)
+        self.assertEqual(regras.pares_a_apagar(2, 2), [])
+
+
 if __name__ == "__main__":
     unittest.main()

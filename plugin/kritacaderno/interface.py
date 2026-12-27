@@ -5,7 +5,7 @@ from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QF
                              QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QSpinBox, QVBoxLayout, QWidget)
 
-from . import caderno, lista_camadas, navegar, regras, tela_inicial, transicao
+from . import caderno, historico, lista_camadas, navegar, regras, tela_inicial, transicao
 from .paginas import Paginas
 
 PERSONALIZADO = "Personalizado (mm)"
@@ -78,9 +78,11 @@ def novo_caderno():
     if dialogo.exec_() != QDialog.Accepted:
         return
     try:
-        caderno.criar(dialogo.nome.text().strip() or "Meu caderno", dialogo.tamanho.currentText(),
+        doc = caderno.criar(dialogo.nome.text().strip() or "Meu caderno", dialogo.tamanho.currentText(),
                       dialogo.largura.value(), dialogo.altura.value(),
                       dialogo.folhas.value(), dialogo.dpi.currentData())
+        # o histórico só fica pronto depois que a visão é ativada
+        QTimer.singleShot(1500, lambda: historico.fixar_piso(doc))
     except Exception as erro:
         QMessageBox.critical(None, "Novo caderno", "Não foi possível criar: %s" % erro)
     navegar.atualizar_paineis()
@@ -135,6 +137,7 @@ class Painel(DockWidget):
         if ativa and ativa.qwindow() == janela:
             doc = Krita.instance().activeDocument()
             tela_inicial.garantir_botao(janela, novo_caderno)
+            historico.ligar_atalhos()
             if caderno.eh_caderno(doc):
                 caderno.arrumar_capas(doc)
             lista_camadas.sincronizar(janela, doc)
