@@ -1,5 +1,8 @@
 # Mudanças
 
+## Não lançado
+- Cursor de conta-gotas sobre as janelinhas de referência.
+
 ## 0.1.1 - 2026-12-27
 - Instalador `.exe` para Windows, com desinstalação pelo próprio sistema.
 

@@ -1,8 +1,8 @@
 """Janela flutuante de uma referência: fica sobre o Krita, em qualquer lugar da tela."""
 from krita import Krita, ManagedColor
-from PyQt5.QtCore import QRect, Qt
-from PyQt5.QtGui import QColor, QGuiApplication, QPainter, QPixmap
-from PyQt5.QtWidgets import QAbstractButton, QWidget
+from PyQt5.QtCore import QRect, Qt, QTimer
+from PyQt5.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPixmap
+from PyQt5.QtWidgets import QAbstractButton, QApplication, QWidget
 
 from . import refregras
 
@@ -10,14 +10,25 @@ from . import refregras
 FERRAMENTA_CONTA_GOTAS = "KritaSelected/KisToolColorSampler"
 
 
+def _botoes_conta_gotas():
+    janela = Krita.instance().activeWindow().qwindow()
+    return janela.findChildren(QAbstractButton, FERRAMENTA_CONTA_GOTAS)
+
+
+def _cursor_conta_gotas():
+    """O ícone da própria ferramenta, com o ponto de clique na ponta, embaixo à esquerda."""
+    botoes = _botoes_conta_gotas()
+    if botoes and not botoes[0].icon().isNull():
+        return QCursor(botoes[0].icon().pixmap(22, 22), 2, 20)
+    return QCursor(Qt.CrossCursor)
+
+
 def _conta_gotas(modificadores):
     """Mesmos gestos do canvas: Ctrl+clique, ou a ferramenta selecionada."""
     if modificadores & Qt.ControlModifier:
         return True
     # quem marca a ferramenta ativa é o botão da caixa de ferramentas, não a ação
-    janela = Krita.instance().activeWindow().qwindow()
-    return any(botao.isChecked() for botao in
-               janela.findChildren(QAbstractButton, FERRAMENTA_CONTA_GOTAS))
+    return any(botao.isChecked() for botao in _botoes_conta_gotas())
 
 
 class Janelinha(QWidget):
@@ -29,6 +40,27 @@ class Janelinha(QWidget):
         self.setMinimumSize(80, 80)
         self.imagem = QPixmap.fromImage(imagem)
         self.ao_fechar = ao_fechar
+        # sem o teclado, a janela não é avisada do Ctrl: conferimos enquanto o mouse está em cima
+        self.vigia = QTimer(self)
+        self.vigia.timeout.connect(self._atualizar_cursor)
+
+    def enterEvent(self, evento):
+        self._atualizar_cursor()
+        self.vigia.start(100)
+
+    def leaveEvent(self, evento):
+        self.vigia.stop()
+        self.unsetCursor()
+
+    def hideEvent(self, evento):
+        self.vigia.stop()
+        self.unsetCursor()
+
+    def _atualizar_cursor(self):
+        if not _conta_gotas(QApplication.queryKeyboardModifiers()):
+            self.unsetCursor()
+        elif self.cursor().shape() == Qt.ArrowCursor:  # ainda não trocamos
+            self.setCursor(_cursor_conta_gotas())
 
     def posicionar(self, geometria, ponto):
         """Volta ao lugar lembrado; `ponto` (onde foi solta) tem prioridade."""
