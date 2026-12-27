@@ -5,7 +5,8 @@ from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QF
                              QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QSpinBox, QVBoxLayout, QWidget)
 
-from . import caderno, regras
+from . import caderno, lista_camadas, navegar, regras, tela_inicial, transicao
+from .paginas import Paginas
 
 PERSONALIZADO = "Personalizado (mm)"
 
@@ -82,23 +83,12 @@ def novo_caderno():
                       dialogo.folhas.value(), dialogo.dpi.currentData())
     except Exception as erro:
         QMessageBox.critical(None, "Novo caderno", "Não foi possível criar: %s" % erro)
-    atualizar_paineis()
-
-
-def atualizar_paineis():
-    for painel in Krita.instance().dockers():
-        if isinstance(painel, Painel):
-            painel.atualizar()
-
-
-def virar(passo):
-    doc = Krita.instance().activeDocument()
-    if caderno.eh_caderno(doc):
-        caderno.avancar(doc, passo)
-        atualizar_paineis()
+    navegar.atualizar_paineis()
 
 
 class Painel(DockWidget):
+    do_caderno = True
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Caderno")
@@ -109,13 +99,17 @@ class Painel(DockWidget):
         novo.clicked.connect(novo_caderno)
         self.posicao = QLabel()
         self.anterior = QPushButton("< Anterior")
-        self.anterior.clicked.connect(lambda: virar(-1))
+        self.anterior.clicked.connect(lambda: navegar.virar(-1))
         self.proximo = QPushButton("Próximo >")
-        self.proximo.clicked.connect(lambda: virar(1))
+        self.proximo.clicked.connect(lambda: navegar.virar(1))
         self.lista = QComboBox()
         self.lista.activated.connect(self.escolher)
         self.sombra = QCheckBox("Sombra da dobra")
         self.sombra.clicked.connect(self.alternar_sombra)
+
+        self.animar = QCheckBox("Animar a virada")
+        self.animar.setChecked(transicao.ligada())
+        self.animar.clicked.connect(transicao.ligar)
 
         setas = QHBoxLayout()
         setas.addWidget(self.anterior)
@@ -126,15 +120,31 @@ class Painel(DockWidget):
         layout.addWidget(QLabel("Ir para:"))
         layout.addWidget(self.lista)
         layout.addWidget(self.sombra)
+        layout.addWidget(self.animar)
         layout.addStretch()
         self.setWidget(conteudo)
         self.atualizar()
+        # o Krita redefine a lista de camadas em várias situações; reaplica o filtro
+        self.relogio = QTimer(self)
+        self.relogio.timeout.connect(self.sincronizar_camadas)
+        self.relogio.start(300)
+
+    def sincronizar_camadas(self):
+        janela = self.window()
+        ativa = Krita.instance().activeWindow()
+        if ativa and ativa.qwindow() == janela:
+            doc = Krita.instance().activeDocument()
+            tela_inicial.garantir_botao(janela, novo_caderno)
+            if caderno.eh_caderno(doc):
+                caderno.arrumar_capas(doc)
+            lista_camadas.sincronizar(janela, doc)
 
     def canvasChanged(self, canvas):
         # o documento ativo só muda depois deste aviso
         QTimer.singleShot(0, self.atualizar)
 
     def atualizar(self):
+        self.sincronizar_camadas()
         doc = Krita.instance().activeDocument()
         ativo = caderno.eh_caderno(doc)
         pares = caderno.grupos(doc) if ativo else {}
@@ -149,18 +159,15 @@ class Painel(DockWidget):
         self.proximo.setEnabled(atual + 1 in pares)
         self.lista.setEnabled(bool(pares))
         self.sombra.setEnabled(bool(pares))
-        self.sombra.setChecked(bool(pares) and caderno.sombra_visivel(doc))
+        self.sombra.setChecked(bool(pares) and caderno.sombra_ligada(doc))
 
     def escolher(self, posicao):
-        doc = Krita.instance().activeDocument()
-        if caderno.eh_caderno(doc):
-            caderno.ir_para(doc, self.lista.itemData(posicao))
-            self.atualizar()
+        navegar.ir(self.lista.itemData(posicao))
 
     def alternar_sombra(self, marcada):
         doc = Krita.instance().activeDocument()
         if caderno.eh_caderno(doc):
-            caderno.mostrar_sombra(doc, marcada)
+            caderno.ligar_sombra(doc, marcada)
 
 
 class Caderno(Extension):
@@ -170,8 +177,8 @@ class Caderno(Extension):
     def createActions(self, window):
         for nome, texto, funcao in (
                 ("caderno_novo", "Novo caderno...", novo_caderno),
-                ("caderno_anterior", "Caderno: par anterior", lambda: virar(-1)),
-                ("caderno_proximo", "Caderno: próximo par", lambda: virar(1))):
+                ("caderno_anterior", "Caderno: par anterior", lambda: navegar.virar(-1)),
+                ("caderno_proximo", "Caderno: próximo par", lambda: navegar.virar(1))):
             acao = window.createAction(nome, texto, "tools/scripts")
             acao.triggered.connect(lambda _=False, f=funcao: f())
 
@@ -180,3 +187,4 @@ def registrar():
     app = Krita.instance()
     app.addExtension(Caderno(app))
     app.addDockWidgetFactory(DockWidgetFactory("caderno_painel", DockWidgetFactoryBase.DockRight, Painel))
+    app.addDockWidgetFactory(DockWidgetFactory("caderno_paginas", DockWidgetFactoryBase.DockBottom, Paginas))
