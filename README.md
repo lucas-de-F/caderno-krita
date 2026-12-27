@@ -15,6 +15,11 @@ Cada par é um grupo de camadas (`cor`, `sketch`, `arte-final`). Não renomeie o
 A sombra da dobra é a camada `sombra da dobra` (não aparece nas capas): desligue antes de exportar uma imagem.
 A lista de camadas do Krita mostra só o par atual. Esse filtro e o botão inicial mexem na interface do Krita por fora da API: confira ao atualizar de versão.
 
+## Tela inicial
+Nos recentes, os cadernos ficam em cima, mostrando só a capa, e os desenhos avulsos abaixo de uma linha.
+A capa é atualizada ao salvar e fica em `%APPDATA%\krita\caderno-capas`. Um caderno que ainda não tem capa
+guardada aparece como página em branco até ser aberto uma vez.
+
 ## Referências
 Painel **Referências** (abre com o caderno; também em **Configurações > Painéis**), à direita, com divisor ajustável.
 As imagens nunca viram camadas.
@@ -22,6 +27,7 @@ As imagens nunca viram camadas.
 - **Sempre visíveis**: em todos os cadernos, salvas em `%APPDATA%\krita\caderno-referencias` (não vão junto com o `.kra`).
 - Adicionar: **+**, arrastar do navegador ou do Explorer, ou clicar na metade e usar `Ctrl+V`.
 - Clicar ou arrastar a miniatura para fora abre uma janelinha, que pode ficar em qualquer lugar da tela.
+- Para pegar uma cor da janelinha: `Ctrl+clique`, ou a ferramenta conta-gotas. Vira a cor de frente.
 - Botão direito ou `Delete` remove. **Remover não entra no `Ctrl+Z`.**
 - Imagens maiores que 2048 px são reduzidas. Se o navegador entregar só o link, o plugin baixa a imagem (`http`/`https`, até 20 MB).
 

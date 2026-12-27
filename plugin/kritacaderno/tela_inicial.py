@@ -1,10 +1,20 @@
-"""Botão "Novo caderno" na tela de boas-vindas (ajuste no widget do Krita, fora da API)."""
+"""Ajustes na tela de boas-vindas (nos widgets do Krita, fora da API).
+
+Botão "Novo caderno" e recentes separados: cadernos (com a capa) em cima, avulsos embaixo.
+"""
+import os
+
 from krita import Krita
 from PyQt5 import sip
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QToolButton
+from PyQt5.QtCore import QSize, Qt
+from PyQt5.QtGui import QIcon, QPixmap, QStandardItem
+from PyQt5.QtWidgets import QFrame, QListView, QToolButton
+
+from . import capas, regras
 
 NOME = "cadernoNovoLink"
+DIVISORIA = Qt.UserRole + 700   # marca o item que é só a linha
+ICONE = Qt.UserRole + 701       # capa que pusemos no item, para repor se o Krita trocar
 
 # A busca do Qt por nome não encontra o botão nesta tela; guardamos a referência.
 _botoes = []
@@ -45,3 +55,76 @@ def _linha_de(layout, widget):
         if item.widget() is widget or (item.layout() and _linha_de(item.layout(), widget) >= 0):
             return i
     return -1
+
+
+def organizar_recentes(janela_qt):
+    """Reordena a própria lista do Krita, então abrir e remover continuam sendo dele."""
+    lista = janela_qt.findChild(QListView, "recentDocumentsListView")
+    if lista is None or not lista.isVisible():
+        return
+    modelo = lista.model()
+    if modelo is None or not hasattr(modelo, "takeRow"):
+        return
+    linhas = [i for i in range(modelo.rowCount()) if not modelo.item(i).data(DIVISORIA)]
+    caminhos = [modelo.item(i).toolTip() for i in linhas]
+    cadernos = [capas.eh_arquivo_de_caderno(c) for c in caminhos]
+    ordem, divisoria = regras.agrupar_recentes(cadernos)
+    desejado = [caminhos[i] for i in ordem]
+    if divisoria is not None:
+        desejado.insert(divisoria, None)
+    atual = [None if modelo.item(i).data(DIVISORIA) else modelo.item(i).toolTip()
+             for i in range(modelo.rowCount())]
+    if atual != desejado:
+        _reordenar(modelo, ordem, divisoria)
+    for i in range(modelo.rowCount()):
+        item = modelo.item(i)
+        if item.data(DIVISORIA):
+            _ajustar_linha(lista, modelo, item)
+        elif capas.eh_arquivo_de_caderno(item.toolTip()):
+            _por_capa(item)
+
+
+def _reordenar(modelo, ordem, divisoria):
+    for i in reversed(range(modelo.rowCount())):
+        if modelo.item(i).data(DIVISORIA):
+            modelo.removeRow(i)
+    retiradas = [modelo.takeRow(0) for _ in range(modelo.rowCount())]
+    for posicao in ordem:
+        modelo.appendRow(retiradas[posicao])
+    if divisoria is not None:
+        linha = QStandardItem()
+        linha.setData(True, DIVISORIA)
+        linha.setFlags(Qt.NoItemFlags)
+        modelo.insertRow(divisoria, linha)
+
+
+def _ajustar_linha(lista, modelo, item):
+    # da largura da lista, a linha ocupa uma fileira sozinha
+    tamanho = QSize(lista.viewport().width() - 2 * lista.spacing() - 2, 13)
+    refazer = item.sizeHint() != tamanho
+    if lista.uniformItemSizes():
+        lista.setUniformItemSizes(False)  # senão a linha fica do tamanho de uma miniatura
+        refazer = True
+    if refazer:
+        item.setSizeHint(tamanho)
+    indice = modelo.indexFromItem(item)
+    if lista.indexWidget(indice) is None:
+        traco = QFrame()
+        traco.setFrameShape(QFrame.HLine)
+        traco.setFrameShadow(QFrame.Plain)
+        lista.setIndexWidget(indice, traco)
+        refazer = True
+    if refazer:
+        lista.doItemsLayout()  # o Qt não reposiciona os itens só porque um mudou de tamanho
+
+
+def _por_capa(item):
+    caminho = item.toolTip()
+    arquivo = capas.arquivo_da_capa(caminho)
+    versao = os.path.getmtime(arquivo) if os.path.exists(arquivo) else 0
+    posta = item.data(ICONE)
+    if posta and posta[0] == versao and posta[1] == str(item.icon().cacheKey()):
+        return
+    icone = QIcon(QPixmap.fromImage(capas.ler(caminho)))
+    item.setIcon(icone)
+    item.setData([versao, str(item.icon().cacheKey())], ICONE)

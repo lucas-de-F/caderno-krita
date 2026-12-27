@@ -4,10 +4,8 @@ import math
 from krita import Krita
 from PyQt5 import sip
 from PyQt5.QtCore import QEasingCurve, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
-from PyQt5.QtGui import QColor, QLinearGradient, QPainter, QPolygonF, QTransform
+from PyQt5.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPolygonF, QTransform
 from PyQt5.QtWidgets import QAbstractScrollArea, QMdiArea, QWidget
-
-from . import caderno
 
 DURACAO_MS = 600
 ESPERA_DESENHO_MS = 120  # tempo para o Krita redesenhar o canvas com o novo par
@@ -37,8 +35,10 @@ def virar(janela_qt, para_frente, trocar):
         trocar()
         return
     tela = canvas.viewport()
-    antes = tela.grab()
-    folha = _Folha(area, QRect(tela.mapTo(area, tela.rect().topLeft()), tela.size()), antes, para_frente)
+    visao = Krita.instance().activeWindow().activeView()
+    doc = visao.document()
+    folha = _Folha(area, QRect(tela.mapTo(area, tela.rect().topLeft()), tela.size()), tela.grab(),
+                   para_frente, _imagem_para_tela(visao), doc.width(), doc.height())
     folha.show()
     folha.raise_()
     _atual = folha
@@ -48,34 +48,29 @@ def virar(janela_qt, para_frente, trocar):
         QTimer.singleShot(ESPERA_DESENHO_MS, lambda: folha.iniciar(tela))
 
 
-def _retangulo_da_pagina(foto):
-    """Área ocupada pelo caderno na foto: o que difere da cor de fundo do canvas."""
-    imagem = foto.toImage()
-    fundo = caderno.cor_de_fundo()
+def _imagem_para_tela(visao):
+    """De pixels do documento para pontos do canvas: inclui zoom, deslocamento, rotação e espelho."""
+    para_imagem, _ = visao.flakeToImageTransform().inverted()
+    return para_imagem * visao.flakeToCanvasTransform()
 
-    def pagina(x, y):
-        c = imagem.pixelColor(x, y)
-        return max(abs(c.red() - fundo[0]), abs(c.green() - fundo[1]), abs(c.blue() - fundo[2])) > 6
 
-    largura, altura = imagem.width(), imagem.height()
-    linhas = range(0, altura, max(1, altura // 40))
-    colunas = range(0, largura, max(1, largura // 60))
-    xs = [x for x in range(0, largura, 2) if sum(pagina(x, y) for y in linhas) > len(linhas) * 0.25]
-    ys = [y for y in range(0, altura, 2) if sum(pagina(x, y) for x in colunas) > len(colunas) * 0.15]
-    if not xs or not ys:
-        return QRectF()
-    escala = foto.devicePixelRatio()
-    return QRectF(xs[0] / escala, ys[0] / escala, (xs[-1] - xs[0] + 2) / escala, (ys[-1] - ys[0] + 2) / escala)
+def _quad(x0, x1, y0, y1, extra_esquerda=0.0, extra_direita=0.0):
+    return QPolygonF([QPointF(x0, y0 - extra_esquerda), QPointF(x1, y0 - extra_direita),
+                      QPointF(x1, y1 + extra_direita), QPointF(x0, y1 + extra_esquerda)])
 
 
 class _Folha(QWidget):
-    def __init__(self, area, geometria, antes, para_frente):
+    """Desenha em pixels do documento e leva o resultado à tela pela transformação do canvas."""
+
+    def __init__(self, area, geometria, antes, para_frente, para_tela, largura, altura):
         super().__init__(area)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setGeometry(geometria)
         self.antes = antes
         self.depois = None
-        self.pagina = QRectF()
+        self.para_tela = para_tela
+        self.largura = largura
+        self.altura = altura
         self.lado = 1 if para_frente else -1  # de que lado da lombada a folha sai
         self.passo = 0.0
 
@@ -83,10 +78,6 @@ class _Folha(QWidget):
         if sip.isdeleted(self):
             return
         self.depois = tela.grab()
-        # união dos dois: numa capa, metade da tela é da cor do fundo
-        self.pagina = _retangulo_da_pagina(self.antes).united(_retangulo_da_pagina(self.depois))
-        if self.pagina.width() < 40:
-            self.pagina = QRectF(self.rect())
         self.animacao = QVariantAnimation(self)
         self.animacao.setStartValue(0.0)
         self.animacao.setEndValue(1.0)
@@ -109,11 +100,8 @@ class _Folha(QWidget):
             return
 
         lado = self.lado
-        meia = self.pagina.width() / 2
-        lombada = self.pagina.center().x()
         angulo = self.passo * math.pi
-        largura = meia * abs(math.cos(angulo))
-        altura_extra = self.pagina.height() * AVANCO * math.sin(angulo)
+        largura = self.largura / 2 * abs(math.cos(angulo))
 
         # páginas paradas: do lado de onde a folha sai já está a nova; do outro, ainda a antiga
         self._metade(pintor, self.depois, lado)
@@ -123,59 +111,67 @@ class _Folha(QWidget):
         lado_folha = lado if na_frente else -lado
         self._sombra_projetada(pintor, lado_folha, largura, math.sin(angulo))
         self._folha_girando(pintor, self.antes if na_frente else self.depois,
-                            lado_folha, lombada, meia, largura, altura_extra, math.sin(angulo))
+                            lado_folha, largura, math.sin(angulo))
 
-    def _retangulo_metade(self, lado):
-        meia = self.pagina.width() / 2
-        x = self.pagina.center().x() if lado > 0 else self.pagina.left()
-        return QRectF(x, self.pagina.top(), meia, self.pagina.height())
+    def _pagina_na_tela(self, lado):
+        lombada = self.largura / 2
+        x0, x1 = sorted((lombada, lombada + lado * lombada))
+        return self.para_tela.map(_quad(x0, x1, 0, self.altura))
 
     @staticmethod
-    def _origem(foto, retangulo):
-        e = foto.devicePixelRatio()
-        return QRectF(retangulo.x() * e, retangulo.y() * e, retangulo.width() * e, retangulo.height() * e)
+    def _recortar(pintor, poligono):
+        caminho = QPainterPath()
+        caminho.addPolygon(poligono)
+        pintor.setClipPath(caminho)
 
     def _metade(self, pintor, foto, lado):
-        r = self._retangulo_metade(lado)
-        pintor.drawPixmap(r, foto, self._origem(foto, r))
+        pintor.save()
+        self._recortar(pintor, self._pagina_na_tela(lado))
+        pintor.drawPixmap(0, 0, foto)
+        pintor.restore()
 
-    def _folha_girando(self, pintor, foto, lado, lombada, meia, largura, extra, inclinacao):
+    def _folha_girando(self, pintor, foto, lado, largura, inclinacao):
         if largura < 1:
             return
-        topo, base = self.pagina.top(), self.pagina.bottom()
+        lombada = self.largura / 2
         ponta = lombada + lado * largura
-        r = self._retangulo_metade(lado)
-        # cantos da folha: a borda da lombada fica fixa, a ponta cresce
+        extra = self.altura * AVANCO * inclinacao
+        # a borda da lombada fica fixa, a ponta cresce
         if lado > 0:
-            quad = [QPointF(lombada, topo), QPointF(ponta, topo - extra),
-                    QPointF(ponta, base + extra), QPointF(lombada, base)]
+            destino = _quad(lombada, ponta, 0, self.altura, 0, extra)
         else:
-            quad = [QPointF(ponta, topo - extra), QPointF(lombada, topo),
-                    QPointF(lombada, base), QPointF(ponta, base + extra)]
-        origem = QPolygonF([QPointF(0, 0), QPointF(meia, 0), QPointF(meia, r.height()), QPointF(0, r.height())])
+            destino = _quad(ponta, lombada, 0, self.altura, extra, 0)
+        origem = self._pagina_na_tela(lado)
         perspectiva = QTransform()
-        if not QTransform.quadToQuad(origem, QPolygonF(quad), perspectiva):
+        if not QTransform.quadToQuad(origem, self.para_tela.map(destino), perspectiva):
             return
         pintor.save()
         pintor.setTransform(perspectiva)
-        alvo = QRectF(0, 0, meia, r.height())
-        pintor.drawPixmap(alvo, foto, self._origem(foto, r))
+        self._recortar(pintor, origem)
+        # com zoom, parte da página está fora da foto: ali a folha é papel em branco
+        pintor.fillRect(origem.boundingRect(), Qt.white)
+        pintor.drawPixmap(0, 0, foto)
         # a folha escurece perto da lombada enquanto está em pé
-        x_lombada, x_ponta = (0, meia) if lado > 0 else (meia, 0)
-        luz = QLinearGradient(x_lombada, 0, x_ponta, 0)
+        meio = self.altura / 2
+        luz = QLinearGradient(self.para_tela.map(QPointF(lombada, meio)),
+                              self.para_tela.map(QPointF(lombada + lado * lombada, meio)))
         luz.setColorAt(0, QColor(0, 0, 0, int(90 * inclinacao)))
         luz.setColorAt(1, QColor(0, 0, 0, int(15 * inclinacao)))
-        pintor.fillRect(alvo, luz)
+        pintor.fillRect(origem.boundingRect(), luz)
         pintor.restore()
 
     def _sombra_projetada(self, pintor, lado, largura, inclinacao):
         """Sombra da folha sobre a página parada, logo além da ponta."""
-        alcance = self.pagina.width() * 0.04 * inclinacao
+        alcance = self.largura * 0.04 * inclinacao
         if alcance < 1:
             return
-        ponta = self.pagina.center().x() + lado * largura
+        ponta = self.largura / 2 + lado * largura
         degrade = QLinearGradient(ponta, 0, ponta + lado * alcance, 0)
         degrade.setColorAt(0, QColor(0, 0, 0, int(70 * inclinacao)))
         degrade.setColorAt(1, QColor(0, 0, 0, 0))
         x = ponta if lado > 0 else ponta - alcance
-        pintor.fillRect(QRectF(x, self.pagina.top(), alcance, self.pagina.height()), degrade)
+        area = QRectF(x, 0, alcance, self.altura).intersected(QRectF(0, 0, self.largura, self.altura))
+        pintor.save()
+        pintor.setTransform(self.para_tela)
+        pintor.fillRect(area, degrade)
+        pintor.restore()

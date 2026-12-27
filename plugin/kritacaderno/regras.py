@@ -20,6 +20,17 @@ FORA = "fora"            # caderno fechado: não há página deste lado
 Par = namedtuple("Par", "indice rotulo esquerda direita")
 
 
+def agrupar_recentes(eh_caderno):
+    """Nova ordem dos recentes: cadernos antes, avulsos depois, cada grupo na ordem que tinha.
+
+    Devolve as posições antigas e onde entra a linha divisória (None se há um grupo só).
+    """
+    cadernos = [i for i, e in enumerate(eh_caderno) if e]
+    avulsos = [i for i, e in enumerate(eh_caderno) if not e]
+    divisoria = len(cadernos) if cadernos and avulsos else None
+    return cadernos + avulsos, divisoria
+
+
 def validar_folhas(folhas):
     """Folhas em número par, para dobrar como caderno (páginas múltiplas de 4)."""
     if not isinstance(folhas, int) or folhas < 2 or folhas % 2:

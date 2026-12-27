@@ -7,9 +7,9 @@ MODOS = {"multiply": QPainter.CompositionMode_Multiply, "screen": QPainter.Compo
          "overlay": QPainter.CompositionMode_Overlay, "add": QPainter.CompositionMode_Plus}
 
 
-def gerar(doc, grupo, indice, ultimo):
-    escala = ALTURA / doc.height()
-    imagem = QImage(max(1, round(doc.width() * escala)), ALTURA, QImage.Format_ARGB32_Premultiplied)
+def gerar(doc, grupo, indice, ultimo, altura=ALTURA):
+    escala = altura / doc.height()
+    imagem = QImage(max(1, round(doc.width() * escala)), altura, QImage.Format_ARGB32_Premultiplied)
     imagem.fill(QColor(Qt.white))
     pintor = QPainter(imagem)
     pintor.setRenderHint(QPainter.SmoothPixmapTransform)
@@ -18,13 +18,13 @@ def gerar(doc, grupo, indice, ultimo):
     if 0 < indice < ultimo:
         pintor.setCompositionMode(QPainter.CompositionMode_SourceOver)
         pintor.setOpacity(1)
-        pintor.fillRect(meio, 0, 1, ALTURA, QColor(150, 150, 150))
+        pintor.fillRect(meio, 0, 1, altura, QColor(150, 150, 150))
     pintor.end()
     # capa e contracapa aparecem como uma página só
     if indice == 0:
-        imagem = imagem.copy(meio, 0, imagem.width() - meio, ALTURA)
+        imagem = imagem.copy(meio, 0, imagem.width() - meio, altura)
     elif indice == ultimo:
-        imagem = imagem.copy(0, 0, meio, ALTURA)
+        imagem = imagem.copy(0, 0, meio, altura)
     return _emoldurar(imagem)
 
 

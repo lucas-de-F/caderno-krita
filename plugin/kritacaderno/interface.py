@@ -5,7 +5,7 @@ from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QF
                              QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QSpinBox, QVBoxLayout, QWidget)
 
-from . import caderno, historico, lista_camadas, navegar, regras, tela_inicial, transicao
+from . import caderno, capas, historico, lista_camadas, navegar, regras, tela_inicial, transicao
 from .paginas import Paginas
 from .painel_refs import Referencias
 
@@ -138,9 +138,11 @@ class Painel(DockWidget):
         if ativa and ativa.qwindow() == janela:
             doc = Krita.instance().activeDocument()
             tela_inicial.garantir_botao(janela, novo_caderno)
+            tela_inicial.organizar_recentes(janela)
             historico.ligar_atalhos()
             if caderno.eh_caderno(doc):
                 caderno.arrumar_capas(doc)
+                capas.garantir(doc)
             lista_camadas.sincronizar(janela, doc)
 
     def canvasChanged(self, canvas):
@@ -176,7 +178,14 @@ class Painel(DockWidget):
 
 class Caderno(Extension):
     def setup(self):
-        pass
+        self.aviso = Krita.instance().notifier()  # guardado para o sinal não se perder
+        self.aviso.setActive(True)
+        self.aviso.imageSaved.connect(self._salvou)
+
+    def _salvou(self, arquivo):
+        for doc in Krita.instance().documents():
+            if doc.fileName() == arquivo and caderno.eh_caderno(doc):
+                capas.gravar(doc)
 
     def createActions(self, window):
         for nome, texto, funcao in (

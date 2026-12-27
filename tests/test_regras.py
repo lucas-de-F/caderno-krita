@@ -49,6 +49,16 @@ class Nomes(unittest.TestCase):
             self.assertIsNone(regras.indice_do_nome(nome))
 
 
+class Recentes(unittest.TestCase):
+    def test_cadernos_em_cima_sem_perder_a_ordem(self):
+        self.assertEqual(regras.agrupar_recentes([False, True, False, True]), ([1, 3, 0, 2], 2))
+
+    def test_sem_linha_quando_so_ha_um_grupo(self):
+        self.assertEqual(regras.agrupar_recentes([True, True]), ([0, 1], None))
+        self.assertEqual(regras.agrupar_recentes([False]), ([0], None))
+        self.assertEqual(regras.agrupar_recentes([]), ([], None))
+
+
 class InserirEApagar(unittest.TestCase):
     def test_insere_so_no_miolo(self):
         self.assertFalse(regras.pode_inserir(8, 0))
