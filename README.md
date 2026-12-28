@@ -3,7 +3,7 @@
 Plugin para o **Krita** que transforma um único arquivo `.kra` em um caderno de desenho: capa, contracapa,
 páginas duplas, virada de folha e imagens de referência ao lado.
 
-**Versão:** 0.1.1 (beta) · **Krita:** 5.2 (testado só na 5.2.14) · **Sistema:** Windows · **Licença:** GPL-3.0
+**Versão:** 0.1.2 (beta) · **Krita:** 5.2 (testado só na 5.2.14) · **Sistema:** Windows · **Licença:** GPL-3.0
 
 A interface é em português.
 
