@@ -1,6 +1,7 @@
 """Ajustes na tela de boas-vindas (nos widgets do Krita, fora da API).
 
-Botão "Novo caderno" e recentes separados: cadernos (com a capa) em cima, avulsos embaixo.
+Botão "Novo caderno" e recentes separados: cadernos (com a capa) em cima, avulsos embaixo,
+cada grupo com o seu título.
 """
 import os
 
@@ -8,7 +9,7 @@ from krita import Krita
 from PyQt5 import sip
 from PyQt5.QtCore import QSize, Qt
 from PyQt5.QtGui import QIcon, QPixmap, QStandardItem
-from PyQt5.QtWidgets import QFrame, QListView, QToolButton
+from PyQt5.QtWidgets import QFrame, QLabel, QListView, QToolButton, QVBoxLayout, QWidget
 
 from . import capas, regras
 
@@ -76,10 +77,15 @@ def organizar_recentes(janela_qt):
              for i in range(modelo.rowCount())]
     if atual != desejado:
         _reordenar(modelo, ordem, divisoria)
+    titulo = janela_qt.findChild(QLabel, "recentDocumentsLabel")
+    if titulo:
+        texto = "Cadernos recentes" if any(cadernos) else "Imagens recentes"
+        if titulo.text() != texto:
+            titulo.setText(texto)
     for i in range(modelo.rowCount()):
         item = modelo.item(i)
         if item.data(DIVISORIA):
-            _ajustar_linha(lista, modelo, item)
+            _ajustar_linha(lista, modelo, item, titulo)
         elif capas.eh_arquivo_de_caderno(item.toolTip()):
             _por_capa(item)
 
@@ -98,22 +104,38 @@ def _reordenar(modelo, ordem, divisoria):
         modelo.insertRow(divisoria, linha)
 
 
-def _ajustar_linha(lista, modelo, item):
-    # da largura da lista, a linha ocupa uma fileira sozinha
-    tamanho = QSize(lista.viewport().width() - 2 * lista.spacing() - 2, 13)
-    refazer = item.sizeHint() != tamanho
+def _divisoria(titulo):
+    """A linha e, abaixo dela, o título dos avulsos, com a mesma aparência do título do Krita."""
+    caixa = QWidget()
+    layout = QVBoxLayout(caixa)
+    layout.setContentsMargins(0, 6, 0, 4)
+    traco = QFrame()
+    traco.setFrameShape(QFrame.HLine)
+    traco.setFrameShadow(QFrame.Plain)
+    layout.addWidget(traco)
+    if titulo:
+        rotulo = QLabel("Imagens recentes")
+        rotulo.setFont(titulo.font())
+        rotulo.setStyleSheet(titulo.styleSheet())
+        layout.addWidget(rotulo)
+    return caixa
+
+
+def _ajustar_linha(lista, modelo, item, titulo):
+    indice = modelo.indexFromItem(item)
+    caixa = lista.indexWidget(indice)
+    novo = caixa is None
+    if novo:
+        caixa = _divisoria(titulo)
+        lista.setIndexWidget(indice, caixa)
+    # da largura da lista, a divisória ocupa uma fileira sozinha
+    tamanho = QSize(lista.viewport().width() - 2 * lista.spacing() - 2, caixa.sizeHint().height())
+    refazer = novo or item.sizeHint() != tamanho
     if lista.uniformItemSizes():
         lista.setUniformItemSizes(False)  # senão a linha fica do tamanho de uma miniatura
         refazer = True
     if refazer:
         item.setSizeHint(tamanho)
-    indice = modelo.indexFromItem(item)
-    if lista.indexWidget(indice) is None:
-        traco = QFrame()
-        traco.setFrameShape(QFrame.HLine)
-        traco.setFrameShadow(QFrame.Plain)
-        lista.setIndexWidget(indice, traco)
-        refazer = True
     if refazer:
         lista.doItemsLayout()  # o Qt não reposiciona os itens só porque um mudou de tamanho
 

@@ -35,7 +35,7 @@ Painel à direita, dividido em duas partes. As imagens nunca viram camadas.
 
 ### Tela inicial
 - Botão **Novo caderno**.
-- Nos recentes, os cadernos ficam em cima, mostrando só a capa, separados dos desenhos avulsos por uma linha.
+- Nos recentes, os cadernos ficam em cima, mostrando só a capa, separados dos desenhos avulsos por uma linha, cada grupo com o seu título.
 
 ## Instalar ou atualizar
 Há duas formas. Use **uma delas**, com o Krita fechado. O Krita precisa já ter sido aberto ao menos uma vez.
