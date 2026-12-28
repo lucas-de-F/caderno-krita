@@ -1,4 +1,4 @@
-"""Prévia de um par, inclusive dos escondidos, montada a partir das camadas."""
+"""Prévia de um par, inclusive dos escondidos, montada a partir do que o Krita compõe."""
 from PyQt5.QtCore import QRectF, Qt
 from PyQt5.QtGui import QColor, QImage, QPainter
 
@@ -13,7 +13,7 @@ def gerar(doc, grupo, indice, ultimo, altura=ALTURA):
     imagem.fill(QColor(Qt.white))
     pintor = QPainter(imagem)
     pintor.setRenderHint(QPainter.SmoothPixmapTransform)
-    _pintar(pintor, grupo, escala)
+    _pintar(pintor, grupo, doc.width(), doc.height(), escala)
     meio = imagem.width() // 2
     if 0 < indice < ultimo:
         pintor.setCompositionMode(QPainter.CompositionMode_SourceOver)
@@ -36,19 +36,10 @@ def _emoldurar(imagem):
     return imagem
 
 
-def _pintar(pintor, grupo, escala):
-    for no in grupo.childNodes():  # de baixo para cima
-        if not no.visible():
-            continue
-        if no.type() == "grouplayer":
-            _pintar(pintor, no, escala)
-            continue
-        area = no.bounds()
-        if area.isEmpty() or no.type().endswith("mask"):
-            continue
-        dados = no.projectionPixelData(area.x(), area.y(), area.width(), area.height())
-        parte = QImage(dados, area.width(), area.height(), QImage.Format_ARGB32)
-        pintor.setOpacity(no.opacity() / 255)
-        pintor.setCompositionMode(MODOS.get(no.blendingMode(), QPainter.CompositionMode_SourceOver))
-        pintor.drawImage(QRectF(area.x() * escala, area.y() * escala,
-                                area.width() * escala, area.height() * escala), parte)
+def _pintar(pintor, grupo, largura, altura, escala):
+    # o grupo já vem composto pelo Krita (modos, máscaras, filtros), mesmo estando escondido
+    dados = grupo.projectionPixelData(0, 0, largura, altura)
+    pagina = QImage(dados, largura, altura, QImage.Format_ARGB32)
+    pintor.setOpacity(grupo.opacity() / 255)
+    pintor.setCompositionMode(MODOS.get(grupo.blendingMode(), QPainter.CompositionMode_SourceOver))
+    pintor.drawImage(QRectF(0, 0, largura * escala, altura * escala), pagina)
