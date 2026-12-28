@@ -1,5 +1,6 @@
 """Regras do caderno. Python puro: não depende do Krita nem do Qt."""
 from collections import namedtuple
+from xml.etree import ElementTree
 
 TAMANHOS_MM = {
     "A4": (210, 297),
@@ -67,6 +68,12 @@ def pagina_em_pixels(largura_mm, altura_mm, dpi):
 
 def nome_grupo(par):
     return "par-%02d %s" % (par.indice, par.rotulo)
+
+
+def salvo_na_capa(maindoc):
+    """Se o .kra foi salvo com a capa aberta; aí a imagem final dentro dele a mostra."""
+    return any(indice_do_nome(no.get("name", "")) == 0 and no.get("visible") == "1"
+               for no in ElementTree.fromstring(maindoc).iter())
 
 
 def indice_do_nome(nome):

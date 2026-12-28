@@ -10,7 +10,7 @@ import zipfile
 from PyQt5.QtCore import QStandardPaths, Qt
 from PyQt5.QtGui import QColor, QImage, QPainter
 
-from . import caderno, miniatura
+from . import caderno, miniatura, regras
 
 PASTA = os.path.join(os.environ.get("APPDATA") or
                      QStandardPaths.writableLocation(QStandardPaths.GenericDataLocation),
@@ -55,9 +55,35 @@ def garantir(doc):
         gravar(doc)
 
 
+def _do_arquivo(caminho):
+    """A capa tirada da imagem que o Krita compôs ao salvar, com todos os efeitos."""
+    try:
+        if getattr(os.stat(caminho), "st_file_attributes", 0) & _SO_NA_NUVEM:
+            return QImage()
+        with zipfile.ZipFile(caminho) as pacote:
+            if not regras.salvo_na_capa(pacote.read("maindoc.xml")):
+                return QImage()
+            dupla = QImage.fromData(pacote.read("mergedimage.png"))
+    except (OSError, KeyError, SyntaxError, zipfile.BadZipFile):
+        return QImage()
+    if dupla.isNull():
+        return dupla
+    meio = dupla.width() // 2
+    pagina = dupla.copy(meio, 0, dupla.width() - meio, dupla.height())
+    pagina = pagina.scaledToHeight(ALTURA, Qt.SmoothTransformation)
+    pagina = pagina.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+    pintor = QPainter(pagina)
+    pintor.setPen(QColor(30, 30, 30))
+    pintor.drawRect(0, 0, pagina.width() - 1, pagina.height() - 1)
+    pintor.end()
+    return pagina
+
+
 def ler(caminho):
-    """A capa guardada; uma página em branco enquanto o caderno não foi aberto."""
-    imagem = QImage(arquivo_da_capa(caminho))
+    """A capa do arquivo ou a guardada; em branco enquanto o caderno não foi aberto."""
+    imagem = _do_arquivo(caminho)
+    if imagem.isNull():
+        imagem = QImage(arquivo_da_capa(caminho))
     if imagem.isNull():
         imagem = QImage(round(ALTURA * 0.707), ALTURA, QImage.Format_ARGB32)
         imagem.fill(QColor(Qt.white))

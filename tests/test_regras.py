@@ -77,5 +77,15 @@ class InserirEApagar(unittest.TestCase):
         self.assertEqual(regras.pares_a_apagar(2, 2), [])
 
 
+class SalvoNaCapa(unittest.TestCase):
+    XML = '<DOC xmlns="http://www.calligra.org/DTD/krita"><layer name="par-00 Capa" visible="%s"/></DOC>'
+
+    def test_capa_aberta_ao_salvar(self):
+        self.assertTrue(regras.salvo_na_capa(self.XML % "1"))
+
+    def test_outra_pagina_aberta(self):
+        self.assertFalse(regras.salvo_na_capa(self.XML % "0"))
+
+
 if __name__ == "__main__":
     unittest.main()

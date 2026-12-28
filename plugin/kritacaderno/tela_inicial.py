@@ -143,7 +143,8 @@ def _ajustar_linha(lista, modelo, item, titulo):
 def _por_capa(item):
     caminho = item.toolTip()
     arquivo = capas.arquivo_da_capa(caminho)
-    versao = os.path.getmtime(arquivo) if os.path.exists(arquivo) else 0
+    versao = "%s %s" % tuple(os.path.getmtime(a) if os.path.exists(a) else 0
+                             for a in (arquivo, caminho))
     posta = item.data(ICONE)
     if posta and posta[0] == versao and posta[1] == str(item.icon().cacheKey()):
         return

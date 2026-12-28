@@ -1,6 +1,8 @@
 # Mudanças
 
 ## Não lançado
+- Miniaturas e capas aplicam modos de mistura, grupos, filtros e "herdar alfa" como na tela.
+- A capa na tela inicial mostra os efeitos, inclusive estilos de camada, quando o caderno foi salvo na capa.
 - Tela inicial com os títulos **Cadernos recentes** e **Imagens recentes**.
 - Cursor de conta-gotas sobre as janelinhas de referência.
 
